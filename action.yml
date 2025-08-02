@@ -48,6 +48,16 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Check Linux
+      if: runner.os != 'Linux'
+      shell: bash
+      run: |
+        #!/bin/bash
+        set -euo pipefail
+
+        echo "This action currently only supports Linux - pull requests to add support for other operating systems are welcome!"
+        exit 1
+
     - name: Webhook
       shell: bash
       run: |

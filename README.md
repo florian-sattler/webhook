@@ -2,6 +2,12 @@
 
 This repository provides a simple webhook github action based on `curl`.
 
+> [!NOTE]  
+> This action fails if the HTTP status code is greater than or equal to 400.
+
+> [!WARNING]
+> This action currently only supports Linux - pull requests to add support for other operating systems are welcome!
+
 ## Usage
 
 Simple example:
