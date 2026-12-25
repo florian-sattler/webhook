@@ -14,7 +14,7 @@ Simple example:
 
 ```yaml
 - name: Webhook
-  uses: florian-sattler/webhook@v1.0.0
+  uses: florian-sattler/webhook@v2
   with:
     url: https://example.com/
 ```
@@ -23,7 +23,7 @@ Advanced example:
 
 ```yaml
 - name: Webhook
-  uses: florian-sattler/webhook@v1.0.0
+  uses: florian-sattler/webhook@v2
   with:
     url: https://api.example.com:3000/path/to/endpoint
     method: POST
@@ -34,11 +34,25 @@ Advanced example:
     extra_header_3: "X-Custom-Header-3: Custom Value 3"
     extra_header_4: "X-Custom-Header-4: Custom Value 4"
     extra_header_5: "X-Custom-Header-5: Custom Value 5"
-    username: user
-    password: pass
-    skip_verify: true
-    debug: true
+    username: ${{ secrets.WEBHOOK_USERNAME }}
+    password: ${{ secrets.WEBHOOK_PASSWORD }}
 ```
+
+On Gitea instances that do not resolve short action names to GitHub, use the full URL:
+
+```yaml
+- name: Webhook
+  uses: https://github.com/florian-sattler/webhook@v2
+  with:
+    url: https://example.com/
+```
+
+Requests time out after 60 seconds, or after 10 seconds if no connection can be established.
+
+## Upgrading from v1
+
+- Inputs are sent exactly as written. Remove any extra shell escaping, such as `\"` in JSON content.
+- `content: "@file"` no longer sends the contents of the file. It sends the literal text.
 
 ## Arguments
 
@@ -97,3 +111,6 @@ Extra header 5 to send.
 ### `debug` (_optional_)
 
 Enable debug mode if set to `true`.
+
+> [!WARNING]
+> Debug mode prints the request headers to the job log, including credentials. Basic authentication is only base64 encoded and may not be masked.

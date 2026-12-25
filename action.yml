@@ -60,88 +60,43 @@ runs:
 
     - name: Webhook
       shell: bash
+      env:
+        INPUT_URL: ${{ inputs.url }}
+        INPUT_METHOD: ${{ inputs.method }}
+        INPUT_CONTENT: ${{ inputs.content }}
+        INPUT_CONTENTTYPE: ${{ inputs.contentType }}
+        INPUT_USERNAME: ${{ inputs.username }}
+        INPUT_PASSWORD: ${{ inputs.password }}
+        INPUT_SKIP_VERIFY: ${{ inputs.skip_verify }}
+        INPUT_DEBUG: ${{ inputs.debug }}
+        INPUT_EXTRA_HEADER_1: ${{ inputs.extra_header_1 }}
+        INPUT_EXTRA_HEADER_2: ${{ inputs.extra_header_2 }}
+        INPUT_EXTRA_HEADER_3: ${{ inputs.extra_header_3 }}
+        INPUT_EXTRA_HEADER_4: ${{ inputs.extra_header_4 }}
+        INPUT_EXTRA_HEADER_5: ${{ inputs.extra_header_5 }}
       run: |
-        #!/bin/bash
         set -euo pipefail
 
-        url="${{ inputs.url }}"
-        method="${{ inputs.method }}"
-        content="${{ inputs.content }}"
-        contentType="${{ inputs.contentType }}"
-        username="${{ inputs.username }}"
-        password="${{ inputs.password }}"
-        skip_verify="${{ inputs.skip_verify }}"
-        extra_header_1="${{ inputs.extra_header_1 }}"
-        extra_header_2="${{ inputs.extra_header_2 }}"
-        extra_header_3="${{ inputs.extra_header_3 }}"
-        extra_header_4="${{ inputs.extra_header_4 }}"
-        extra_header_5="${{ inputs.extra_header_5 }}"
-        debug="${{ inputs.debug }}"
+        args=(-sSL --fail-with-body -X "${INPUT_METHOD:-POST}" -H "Content-Type: ${INPUT_CONTENTTYPE:-application/json}")
 
-
-        # Set default values
-        method="${method:-POST}"
-        content="${content:-}"
-        contentType="${contentType:-application/json}"
-        username="${username:-}"
-        password="${password:-}"
-        skip_verify="${skip_verify:-false}"
-        extra_header_1="${extra_header_1:-}"
-        extra_header_2="${extra_header_2:-}"
-        extra_header_3="${extra_header_3:-}"
-        extra_header_4="${extra_header_4:-}"
-        extra_header_5="${extra_header_5:-}"
-        debug="${debug:-false}"
-
-        # Set content
-        content_array=()
-        if [[ -n "$content" ]]; then
-          content_array+=("-d \"$content\"")
+        if [[ -n "$INPUT_CONTENT" ]]; then
+          args+=(--data-raw "$INPUT_CONTENT")
         fi
 
-        # Set headers
-        headers_array=()
-        if [[ -n "$extra_header_1" ]]; then
-          headers_array+=("-H \"$extra_header_1\"")
+        for header in "$INPUT_EXTRA_HEADER_1" "$INPUT_EXTRA_HEADER_2" "$INPUT_EXTRA_HEADER_3" "$INPUT_EXTRA_HEADER_4" "$INPUT_EXTRA_HEADER_5"; do
+          if [[ -n "$header" ]]; then
+            args+=(-H "$header")
+          fi
+        done
+
+        if [[ -n "$INPUT_USERNAME" ]]; then
+          args+=(-u "$INPUT_USERNAME:$INPUT_PASSWORD")
         fi
-        if [[ -n "$extra_header_2" ]]; then
-          headers_array+=("-H \"$extra_header_2\"")
+        if [[ "$INPUT_SKIP_VERIFY" == "true" ]]; then
+          args+=(-k)
         fi
-        if [[ -n "$extra_header_3" ]]; then
-          headers_array+=("-H \"$extra_header_3\"")
-        fi
-        if [[ -n "$extra_header_4" ]]; then
-          headers_array+=("-H \"$extra_header_4\"")
-        fi
-        if [[ -n "$extra_header_5" ]]; then
-          headers_array+=("-H \"$extra_header_5\"")
+        if [[ "$INPUT_DEBUG" == "true" ]]; then
+          args+=(-v)
         fi
 
-        # Set username and password
-        auth_array=()
-        if [[ -n "$username" ]]; then
-          auth_array+=("-u \"$username:$password\"")
-        fi
-
-        # Set skip verify
-        verify_array=()
-        if [[ "$skip_verify" == "true" ]]; then
-          verify_array+=("-k")
-        fi
-
-        # Set debug
-        debug_array=()
-        if [[ "$debug" == "true" ]]; then
-          debug_array+=("-v")
-        fi
-
-        # create curl command
-        curl_command="curl -sSL --fail-with-body -X $method -H \"Content-Type: $contentType\" ${content_array[@]} ${headers_array[@]} ${auth_array[@]} ${verify_array[@]} ${debug_array[@]} $url"
-
-        # Print command if debug is enabled
-        if [[ "$debug" == "true" ]]; then
-          echo "$curl_command"
-        fi
-
-        # Execute curl command
-        eval "$curl_command"
+        curl --connect-timeout 10 --max-time 60 "${args[@]}" --url "$INPUT_URL"
